@@ -30,7 +30,7 @@ Modelin bir özelliği daha var: **hiçbir parçası elle modellenmedi.** Gövde
 3. [Ölçüler](#3-ölçüler)
 4. [Dış gövde](#4-dış-gövde)
 5. [Açılan parçalar](#5-açılan-parçalar)
-6. [Işıklar ve siren](#6-ışıklar-ve-siren)
+6. [Işıklar ve siren](#6-işıklar-ve-siren)
 7. [Sürücü kabini](#7-sürücü-kabini)
 8. [Hasta bölmesi](#8-hasta-bölmesi)
 9. [Motor bölmesi ve alt takım](#9-motor-bölmesi-ve-alt-takım)
