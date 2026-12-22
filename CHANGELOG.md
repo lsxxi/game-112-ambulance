@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Fixed
+- Production flow diagram is a picture now and shows in every viewer / Üretim akışı şeması artık her yerde görünen bir çizim
+
 ## [1.0.0] - 2026-12-22
 
 ### Added

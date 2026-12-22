@@ -298,21 +298,7 @@ Alt tarafta ön salıncaklar, akslar ve rot kolları, arkada yaprak yaylar, amor
 
 ## 10. Model nasıl üretiliyor?
 
-```mermaid
-flowchart LR
-  A["surface.py<br/>gövde yüzeyi"] --> B["exterior.py<br/>dış paneller"]
-  A --> C["details.py<br/>ayna, lamba, silecek"]
-  A --> E["inner.py<br/>iskelet, motor, alt takım"]
-  F["geo.py<br/>eğri, levha, boru"] --> B & C & D & E & G & H
-  D["wheels.py<br/>jant ve lastik"]
-  E --> G["cabin.py<br/>sürücü kabini"]
-  E --> H["patient.py<br/>hasta bölmesi"]
-  B & C & D & E & G & H --> I["build.py<br/>birleştirme"]
-  I --> J["köşe başına<br/>gölge pişirme"]
-  J --> K["ambulans.glb<br/>ambulans.json"]
-  L["livery.py<br/>kaplama"] --> M["textures/"]
-  K & M --> N["Godot"]
-```
+![Üretim akışı: yüzey ve araçlar altı parça modülünü besler, build.py bunları birleştirir, sonuç kaplama maskeleriyle birlikte Godot içinde kullanılır](docs/img/uretim_akisi.svg)
 
 1. **Yüzey.** `surface.py` gövdenin biçimini sayı tablolarıyla tanımlar. Tablolardaki değerler, aracın dört yönden görünüşünü veren bir referans sayfasından okunmuştur.
 2. **Paneller.** Kapı, cam ve kaput sınırları yan, ön ve arka görünüşte çizilir, sonra yüzeyin üstüne düşürülür. Her panel gerçek bir sac gibi kalınlık ve yuvarlatılmış kenar alır.
