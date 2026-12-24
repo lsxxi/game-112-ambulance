@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Added
+- Open licences: MIT for code, CC BY 4.0 for model, textures, sounds, landscape and pictures / Açık lisanslar: kod MIT; model, doku, ses, arazi ve görseller CC BY 4.0
+- Tested example for using the vehicle in another project / Aracı başka projede kullanmak için denenmiş örnek
+
 ### Fixed
 - Production flow diagram is a picture now and shows in every viewer / Üretim akışı şeması artık her yerde görünen bir çizim
 

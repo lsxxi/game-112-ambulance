@@ -23,6 +23,8 @@ Modelin bir özelliği daha var: **hiçbir parçası elle modellenmedi.** Gövde
 | **Motor** | Godot 4.7.2, Forward+, Jolt Physics, saniyede 120 fizik adımı |
 | **Otomatik test** | 63 kontrol, hepsi geçiyor |
 
+> **Ücretsizdir.** Bu proje, oyun yapmayı öğrenen genç yazılımcılara destek olmak için paylaşıldı. İndirebilir, inceleyebilir, değiştirebilir ve ticari olanlar dahil kendi oyununuzda kullanabilirsiniz. Başlamak için: [Kendi projenizde kullanma](#14-modeli-kendi-projenizde-kullanma) · [Lisans](#lisans).
+
 ## İçindekiler
 
 1. [Çalıştırma](#1-çalıştırma)
@@ -47,6 +49,8 @@ Modelin bir özelliği daha var: **hiçbir parçası elle modellenmedi.** Gövde
 ---
 
 ## 1. Çalıştırma
+
+Git bilmiyorsanız [projeyi ZIP olarak indirip](https://github.com/lsxxi/game-112-ambulance/archive/refs/heads/main.zip) bir klasöre çıkarın. Git kullanıyorsanız:
 
 ```bash
 git clone https://github.com/lsxxi/game-112-ambulance.git
@@ -390,20 +394,102 @@ Dünya yaklaşık **1 km × 1 km** boyutunda tepelik bir arazidir. İçinden **2
 
 ## 14. Modeli kendi projenizde kullanma
 
-En kolay yol `CarBody` sınıfını kullanmaktır. Malzemeleri, lambaları, kapıları ve silecekleri kendisi kurar:
+### Sürülebilir ambulans (hazır örnek)
+
+1. Godot 4.7'de Forward+ ile yeni bir proje açın.
+2. Bu depodan `models`, `textures`, `shaders`, `sounds` ve `scripts` klasörlerini projenizin ana klasörüne kopyalayın. Klasör adlarını değiştirmeyin, çünkü kod dosyaları bu yollardan yükler. Model 98,5 MiB olduğu için ilk içe aktarma biraz sürebilir.
+3. Yeni bir 3B sahne oluşturun, kök düğüme (`Node3D`) şu betiği ekleyin ve <kbd>F6</kbd> ile çalıştırın:
 
 ```gdscript
-var ambulans := CarBody.new()
-add_child(ambulans)
+extends Node3D
 
-ambulans.toggle("Slide_R")     # sağ sürgülü kapı
-ambulans.low_beam = true       # kısa farlar
-ambulans.beacon = true         # tepe lambaları
-ambulans.wiper_mode = 2        # 0 kapalı, 1 aralıklı, 2 yavaş, 3 hızlı
-ambulans.window_target.FL = 1.0  # sol ön cam aşağı
+var ambulans := Vehicle.new()
+var ekranlar := Screens.new()
+var ses := CarAudio.new()
+var kamera := Camera3D.new()
+
+func _ready() -> void:
+	# Sürüş fiziği saniyede 120 adıma göre ayarlandı
+	Engine.physics_ticks_per_second = 120
+
+	# Zemin
+	var zemin := CSGBox3D.new()
+	zemin.size = Vector3(400, 1, 400)
+	zemin.position.y = -0.5
+	zemin.use_collision = true
+	add_child(zemin)
+
+	# Güneş ve gökyüzü
+	var gunes := DirectionalLight3D.new()
+	gunes.rotation_degrees = Vector3(-50, -40, 0)
+	gunes.shadow_enabled = true
+	add_child(gunes)
+	var ortam := WorldEnvironment.new()
+	ortam.environment = Environment.new()
+	ortam.environment.background_mode = Environment.BG_SKY
+	ortam.environment.sky = Sky.new()
+	ortam.environment.sky.sky_material = ProceduralSkyMaterial.new()
+	add_child(ortam)
+
+	# Ambulans, ekranları ve sesleri
+	ambulans.position.y = 0.05
+	add_child(ambulans)
+	add_child(ekranlar)
+	ekranlar.attach(ambulans.body, ambulans)
+	ses.car = ambulans
+	add_child(ses)
+
+	ambulans.body.beacon = true       # tepe lambaları
+	ambulans.body.low_beam = true     # kısa farlar
+	ambulans.body.toggle("Slide_R")   # sağ sürgülü kapı
+
+	add_child(kamera)
+
+func _physics_process(_delta: float) -> void:
+	var ileri := Input.get_action_strength("ui_up")
+	var geri := Input.get_action_strength("ui_down")
+
+	# Araç dururken vitesi seç: 0 geri, 2 birinci vites
+	if ambulans.shift_t <= 0.0:
+		if geri > 0.0 and ambulans.gear != 0 and ambulans.speed < 0.5:
+			ambulans.select(0)
+		elif ileri > 0.0 and ambulans.gear < 2 and ambulans.speed > -0.6:
+			ambulans.select(2)
+
+	var geri_viteste := ambulans.gear == 0
+	ambulans.throttle = geri if geri_viteste else ileri
+	ambulans.brake = ileri if geri_viteste else geri
+	ambulans.steer_in = Input.get_axis("ui_right", "ui_left")
+
+	kamera.position = ambulans.position + Vector3(6, 3.5, -8)
+	kamera.look_at(ambulans.position + Vector3.UP)
 ```
 
-Bunun için şu dosyaları aynı yollarla kopyalayın: `models/`, `textures/`, `shaders/`, `scripts/car_body.gd`, `scripts/mat_table.gd`. Ekranların da çalışması için `screens.gd`, `cluster.gd`, `radio_panel.gd` ve `monitor.gd` gerekir. Fizikle birlikte kullanmak isterseniz `scripts/vehicle.gd` dosyasını ekleyip `Vehicle` sınıfını kullanın.
+Ok tuşlarıyla sürebilirsiniz.
+
+### Yalnızca görünüm
+
+Fizik gerekmiyorsa `Vehicle` yerine `CarBody` kullanın. Malzemeleri, lambaları, kapıları ve silecekleri kendisi kurar:
+
+```gdscript
+var govde := CarBody.new()
+add_child(govde)
+```
+
+### Kapılar, ışıklar, silecekler
+
+Aşağıdakiler `CarBody` içindir; `Vehicle` kullanıyorsanız aynı nesneye `ambulans.body` ile ulaşırsınız.
+
+| Kod | İş |
+|---|---|
+| `toggle("Door_FL")` | Parçayı açar, kapatır: `Door_FL`, `Door_FR`, `Slide_L`, `Slide_R`, `Door_BL`, `Door_BR`, `Hood` |
+| `low_beam`, `high_beam`, `tail` | Kısa far, uzun far, park lambaları (`true` / `false`) |
+| `beacon`, `alley` | Tepe lambaları, beyaz çalışma lambaları |
+| `siren` | Siren; sesi `CarAudio` çalar, tonu `ses.tone` (0, 1, 2) seçer |
+| `wiper_mode` | 0 kapalı, 1 aralıklı, 2 yavaş, 3 hızlı |
+| `window_target.FL = 1.0` | Sol ön camı indirir (`FR` sağ, `0.0` kapalı) |
+
+**Nereden okumaya başlamalı?** `scripts/main.gd` tuşları ve sahneyi, `scripts/vehicle.gd` sürüş fiziğini, `scripts/car_body.gd` kapı ve ışıkları kurar. Bir sayıyı değiştirip oyunu yeniden çalıştırmak öğrenmenin en kolay yoludur.
 
 <details>
 <summary><b>Model içindeki düğüm adları</b></summary>
@@ -501,11 +587,24 @@ game-112-ambulance/
 
 > **Bağımsız proje.** Mercedes-Benz, Sprinter ve yıldız amblemi Mercedes-Benz Group AG'nin; Sağlık Bakanlığı adı ve amblemi T.C. Sağlık Bakanlığı'nındır. Bu proje bu kurumlarla bağlantılı değildir, onlar tarafından desteklenmez veya onaylanmaz. Araçtaki plaka yalnızca görsel amaçlıdır.
 
-**Tüm hakları saklıdır (All rights reserved).**
+### Lisans
+
+| Ne | Lisans | Kısaca |
+|---|---|---|
+| Kod: `scripts/`, `shaders/`, `tools/`, `tools_dev/`, `araclar/` ve öbür proje dosyaları | [MIT](LICENSE) | Serbestçe kullanın; kodu paylaşırken lisans metnini koruyun. |
+| 3B model, doku, ses, arazi ve görseller: `models/`, `textures/`, `sounds/`, `world/`, `docs/img/` | [CC BY 4.0](LICENSE-ASSETS) | Serbestçe kullanın ve değiştirin; kaynağı ve değişiklik yaptıysanız bunu belirtin. |
+
+Oyununuzun "Emeği geçenler" bölümüne şunu yazmanız yeterlidir:
+
+> 112 Acil Ambulans: lsxxi, https://github.com/lsxxi/game-112-ambulance, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+Bu lisanslar Mercedes-Benz, Sprinter ve T.C. Sağlık Bakanlığı adlarını, amblemlerini ve logolarını kapsamaz; o haklar sahiplerinindir. Oyununuzu yayımlayacaksanız bunları kendi tasarımınızla değiştirmeniz önerilir. Bakanlık amblemi ve yazılar `textures/livery_*.png` dosyalarındadır; Mercedes-Benz yıldızı ise modelin parçasıdır.
 
 ---
 
 ## English
+
+**Free to use.** Shared to support young developers who are learning to make games. Code is [MIT](LICENSE); the model, textures, sounds, landscape and pictures are [CC BY 4.0](LICENSE-ASSETS), so credit "lsxxi" with a link to this repository. Commercial use is allowed.
 
 **A drivable 112 emergency ambulance for Godot 4.7, generated entirely by code.** The vehicle looks like a Mercedes-Benz Sprinter in Turkish 112 livery. Every surface is computed by the Python scripts in `tools/ambulans/` and assembled in Blender; sounds and landscape are generated as well.
 
@@ -523,6 +622,6 @@ game-112-ambulance/
 
 **Main keys:** <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive · <kbd>1</kbd>–<kbd>6</kbd> doors and bonnet · <kbd>F</kbd> beacons · <kbd>B</kbd> siren · <kbd>L</kbd> lights · <kbd>V</kbd> wipers · <kbd>C</kbd> camera · <kbd>T</kbd> time of day · <kbd>Y</kbd> rain · <kbd>F2</kbd> white studio · <kbd>F1</kbd> help
 
-**Use the model:** `CarBody.new()` in `scripts/car_body.gd` sets up materials, lamps, doors and wipers; `Vehicle` in `scripts/vehicle.gd` adds the physics. See [section 14](#14-modeli-kendi-projenizde-kullanma) for the file list.
+**Use the model:** `CarBody.new()` in `scripts/car_body.gd` sets up materials, lamps, doors and wipers; `Vehicle` in `scripts/vehicle.gd` adds the physics. See [section 14](#14-modeli-kendi-projenizde-kullanma) for a tested example script.
 
-**Notice:** this is an independent project. It is not affiliated with or endorsed by Mercedes-Benz Group AG or the Turkish Ministry of Health; their names and emblems belong to their owners. Medical values on the screens are decorative. All rights reserved.
+**Notice:** this is an independent project. It is not affiliated with or endorsed by Mercedes-Benz Group AG or the Turkish Ministry of Health; their names, emblems and logos belong to their owners and are not covered by the licences above. Medical values on the screens are decorative.
